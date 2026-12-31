@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#082b3a">
+<title>AI SURF SCORE | 高知3スポット</title>
+<style>
+:root{
+  --bg:#071c28;--panel:#102d3b;--panel2:#15394a;--line:#285064;
+  --text:#edf7f7;--muted:#a8c0c8;--mint:#58e0ba;--gold:#f4c96b;--red:#ff7777;--wave:#4fc3f7
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#0a2b3a,#061720 70%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:960px;margin:auto;padding:20px 16px 50px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{font-weight:900;letter-spacing:.12em;font-size:18px}
+.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.live{font-size:11px;color:var(--mint);border:1px solid #287d70;border-radius:30px;padding:7px 10px;white-space:nowrap}
+.hero{background:linear-gradient(120deg,#124b5a,#0d3443);border:1px solid #2b6572;border-radius:22px;padding:18px 20px;margin-bottom:14px}
+.hero h1{font-size:23px;margin:0 0 6px}
+.hero p{color:#c0d9dd;font-size:13px;margin:0;line-height:1.65}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btn,select{background:#143b4c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:13px}
+.btn{cursor:pointer}.btn.primary{background:var(--mint);color:#06251f;border:0;font-weight:800}
+.best-banner{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.best-chip{background:#0e2e3d;border:1px solid #2b6375;border-radius:999px;padding:6px 12px;font-size:12px;color:#d6eceb;cursor:pointer}
+.best-chip b{color:var(--mint)}
+.status{font-size:12px;color:var(--muted);margin:6px 2px 14px;white-space:pre-wrap}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;display:flex;flex-direction:column}
+.card.best{border-color:var(--mint);box-shadow:0 0 0 1px #58e0ba44,0 10px 28px #00000033}
+.rankrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.rank{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.card.best .rank{color:var(--mint)}
+.tag{font-size:11px;padding:4px 9px;border-radius:30px;background:#1d594f;color:#a7f5df;white-space:nowrap;font-weight:700}
+.tag.mid{background:#473d1e;color:var(--gold)}
+.tag.bad{background:#563039;color:#ffc2c2}
+.scorebox{background:linear-gradient(180deg,#153b4d,#0f2a38);border:1px solid #2b5a70;border-radius:14px;padding:14px 14px 12px;margin-bottom:12px}
+.card.best .scorebox{border-color:#58e0ba66;background:linear-gradient(180deg,#174954,#0e303d)}
+.scoreline{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.score-main{display:flex;align-items:baseline;gap:4px}
+.score{font-size:52px;line-height:1;font-weight:900;letter-spacing:-2.5px;color:#fff}
+.card.best .score{color:var(--mint)}
+.outof{font-size:12px;color:var(--muted);font-weight:700}
+.spotname{font-size:17px;font-weight:800;text-align:right}
+.meter{height:8px;background:#204252;border-radius:99px;overflow:hidden;margin-top:10px}
+.meter span{display:block;height:100%;background:var(--mint);border-radius:99px;transition:width .35s ease}
+.card.is-mid .meter span{background:var(--gold)}
+.card.is-bad .meter span{background:var(--red)}
+.verdict{margin-top:9px;font-size:12px;color:#d6eceb;line-height:1.45}
+
+.timeline{background:#0b222e;border:1px solid #1f4252;border-radius:12px;padding:10px 10px 8px;margin-bottom:12px}
+.timeline-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.timeline-title{font-size:10px;color:var(--muted);letter-spacing:.03em}
+.timeline-title b{color:var(--wave);font-size:11px;margin-left:4px}
+.best-time-badge{font-size:11px;font-weight:800;color:#06251f;background:var(--mint);border-radius:999px;padding:2px 8px;cursor:pointer;border:0}
+.bars{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;align-items:end;height:52px}
+.bar-btn{appearance:none;border:0;background:transparent;padding:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;cursor:pointer}
+.bar-val{font-size:8px;color:#9fc2d0;line-height:1;letter-spacing:-.3px}
+.bar-btn.active .bar-val{color:#fff;font-weight:800}
+.bar-fill{width:100%;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#64d2ff,#2980a8);min-height:4px}
+.bar-btn.is-best .bar-fill{background:linear-gradient(180deg,#58e0ba,#289d7e);box-shadow:0 0 0 1px #58e0ba88}
+.bar-btn.active .bar-fill{outline:2px solid #fff;outline-offset:1px}
+.bar-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:4px;padding:0 1px}
+
+.strip{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:#c7dde2;padding:2px 2px 10px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.metric{background:#0c2430;border:1px solid #204252;border-radius:10px;padding:8px 10px}
+.metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:2px}
+.metric b{font-size:12px}
+.breakdown{margin-top:12px;border-top:1px solid #244655;padding-top:9px}
+.breakdown summary{font-size:12px;color:#c1d5da;cursor:pointer}
+.rows{margin-top:8px;display:grid;gap:6px}
+.row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.row b{color:var(--text)}
+
+details.map-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-top:16px;overflow:hidden}
+details.map-panel summary{list-style:none;cursor:pointer;padding:15px 17px;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.map-panel summary::-webkit-details-marker{display:none}
+details.map-panel summary small{font-size:11px;font-weight:600;color:var(--muted)}
+.map-body{padding:0 17px 17px}
+.layer-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.layer-btn{background:#143b4c;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.layer-btn.active{background:var(--mint);color:#06251f;border-color:var(--mint)}
+.windy-wrap{position:relative;width:100%;height:380px;border-radius:12px;overflow:hidden;border:1px solid #275368;background:#09212c}
+.windy-wrap iframe{width:100%;height:100%;border:0;display:block}
+.map-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.6}
+.map-note a{color:var(--mint)}
+
+section.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:16px}
+.panel h2{font-size:16px;margin:0 0 13px}
+.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
+.field select{width:100%}
+.note{font-size:11px;line-height:1.7;color:var(--muted);margin:13px 0 0}
+.disclaimer{background:#332d1c;border:1px solid #66572b;color:#f3dfaa;border-radius:12px;padding:12px;font-size:11px;line-height:1.7;margin-top:15px}
+.foot{color:#809ba5;font-size:10px;line-height:1.7;margin-top:16px}
+.loading{opacity:.65}
+@media(max-width:760px){.cards{grid-template-columns:1fr}.score{font-size:58px}.hero h1{font-size:21px}.windy-wrap{height:330px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="brand">🌊 AI SURF SCORE</div><div class="sub">KOCHI · IRINO / UKIBUCHI / OKI</div></div>
+    <div class="live">● LIVE FORECAST</div>
+  </header>
+  <div class="hero">
+    <h1>まず点数でわかる、高知3スポット。</h1>
+    <p>スコア順に表示しています。時間別の波高グラフをタップすると、その時間帯のコンディションにすぐ切り替わります。</p>
+  </div>
+  <div class="toolbar">
+    <select id="day">
+      <option value="0">今日</option><option value="1">明日</option><option value="2">2日後</option><option value="3">3日後</option>
+    </select>
+    <select id="hour"></select>
+    <button class="btn primary" id="refresh">↻ 最新データを取得</button>
+  </div>
+  <div class="best-banner" id="bestBanner"></div>
+  <div class="status" id="status">初期化中…</div>
+  <div class="cards" id="cards">
+    <div class="card loading">波データを取得しています…</div>
+    <div class="card loading">波データを取得しています…</div>
+    <div class="card loading">波データを取得しています…</div>
+  </div>
+
+  <details class="map-panel" id="mapPanel">
+    <summary><span>🌊 広域の波高・うねりカラーマップ（Windy）</span><small id="mapStatus">タップして表示</small></summary>
+    <div class="map-body">
+      <div class="layer-tabs">
+        <button class="layer-btn active" type="button" data-overlay="waves">波高</button>
+        <button class="layer-btn" type="button" data-overlay="swell1">うねり</button>
+        <button class="layer-btn" type="button" data-overlay="wind">風</button>
+      </div>
+      <div class="windy-wrap">
+        <iframe id="windyFrame" title="Windy 波高・うねりマップ" loading="lazy"></iframe>
+      </div>
+      <p class="map-note">※上の「日・時」とは独立したリアルタイム予報マップです。うまく表示されない場合は <a href="https://www.windy.com/-Waves-waves?waves,32.900,133.050,8" target="_blank" rel="noopener">Windyを別タブで開く</a>。</p>
+    </div>
+  </details>
+
+  <section class="panel">
+    <h2>MY PAGE あなたのサーフ設定（スコアに反映）</h2>
+    <div class="formgrid">
+      <div class="field"><label>サーフィンレベル</label><select id="level"><option>初心者</option><option selected>中級者</option><option>上級者</option><option>エキスパート</option></select></div>
+      <div class="field"><label>使用ボード</label><select id="board"><option selected>ショートボード</option><option>ミッドレングス</option><option>ロングボード</option><option>複数使用</option></select></div>
+      <div class="field"><label>好みの波サイズ</label><select id="size"><option>スネ～腰</option><option selected>腰～腹</option><option>腰～胸</option><option>胸～肩</option><option>肩～頭</option><option>頭以上</option></select></div>
+      <div class="field"><label>好みの波質</label><select id="style"><option>アクション重視</option><option>ロングライド重視</option><option>サイズ重視</option><option selected>乗りやすさ重視</option></select></div>
+    </div>
+    <p class="note">設定はこの端末のブラウザ内に保存され、スコア計算に反映されます。</p>
+  </section>
+  <div class="disclaimer"><b>精度について：</b>波高・周期・波向・風は気象モデルの予報値です。波質は推定、潮位は暫定配点です。</div>
+  <div class="foot">データ：Open-Meteo Marine API / Weather Forecast API、広域マップ：Windy.com</div>
+</div>
+
+<script>
+window.addEventListener("error", e => {
+  const el = document.getElementById("status");
+  if(el) el.textContent = "JSエラー: " + e.message + " (" + (e.lineno || "") + "行目)";
+});
+window.addEventListener("unhandledrejection", e => {
+  const el = document.getElementById("status");
+  if(el) el.textContent = "通信/Promiseエラー: " + (e.reason && e.reason.message ? e.reason.message : e.reason);
+});
+
+const spots=[
+  {id:"irino",name:"入野",lat:33.0230,lon:133.0180,off:315,offTol:70,swell:160,swellTol:95},
+  {id:"ukibuchi",name:"浮鞭",lat:33.030296,lon:133.026784,off:315,offTol:70,swell:135,swellTol:100},
+  {id:"oki",name:"大岐",lat:32.84,lon:132.96,off:315,offTol:75,swell:150,swellTol:100}
+];
+const HOURS=Array.from({length:15},(_,k)=>k+5);
+const $=id=>document.getElementById(id);
+const fmtHour=h=>`${String(h).padStart(2,"0")}:00`;
+const direction=d=>d==null?"—":["北","北東","東","南東","南","南西","西","北西"][Math.round(d/45)%8];
+const angle=(a,b)=>Math.abs(((a-b+540)%360)-180);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const sizeTarget={"スネ～腰":[.25,.65],"腰～腹":[.45,.90],"腰～胸":[.55,1.15],"胸～肩":[.80,1.45],"肩～頭":[1.10,1.80],"頭以上":[1.50,3.00]};
+
+function safeGet(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
+function safeSet(k,v){ try{ localStorage.setItem(k,v); }catch(_){} }
+
+function sizeLabel(m){if(m<.35)return"スネ";if(m<.55)return"腰";if(m<.80)return"腹";if(m<1.05)return"胸";if(m<1.40)return"肩";if(m<1.80)return"頭";return"頭オーバー"}
+function nearScore(v,lo,hi,max){if(v>=lo&&v<=hi)return max;const d=v<lo?lo-v:v-hi;return max*Math.max(0,1-d/Math.max(.25,(hi-lo)*1.5))}
+function getAdjustedTarget(){
+  const base=[...(sizeTarget[$("size").value]||[.45,.90])];
+  const board=$("board").value,level=$("level").value;
+  if(board==="ロングボード"){base[0]=Math.max(.2,base[0]-.12);base[1]+=.15}
+  if(board==="ミッドレングス"){base[0]=Math.max(.2,base[0]-.06);base[1]+=.08}
+  if(level==="初心者"){base[1]=Math.min(base[1],.95)}
+  return base;
+}
+function verdictText(total,level){
+  if(total>=85)return"文句なしの狙い目。早めの入水推奨。";
+  if(total>=70)return"十分遊べるコンディション。時間帯の微調整でさらに良化。";
+  if(total>=50)return level==="初心者"?"ややハード/不安定。無理せずサイズ確認を。":"風やうねり次第。潮回りも要チェック。";
+  return"今回は見送り・様子見が無難。";
+}
+function scoreSpot(s,m,w){
+  const height=m.wave_height,period=m.wave_period,wd=m.wave_direction,wind=w.wind_speed_10m,winddir=w.wind_direction_10m;
+  const level=$("level").value,style=$("style").value,[lo,hi]=getAdjustedTarget();
+  const wave=height==null?12:nearScore(height,lo,hi,25);
+  const wa=winddir==null?90:angle(winddir,s.off);
+  const windPenalty=wind==null?10:(wa<s.offTol?0:Math.min(18,(wa-s.offTol)/5))+(wind>18?(wind-18)*1.2:wind>12?(wind-12)*.7:0);
+  const windScore=wind==null?10:clamp(20-windPenalty,0,20);
+  const sa=wd==null?90:angle(wd,s.swell);
+  const swellScore=wd==null?7:clamp(15*(1-sa/180),0,15);
+  let quality=12;
+  if(period!=null)quality+=clamp((period-6)*(style==="ロングライド重視"?2:1.6),0,7);
+  if(wind!=null)quality+=clamp((12-wind)*(style==="乗りやすさ重視"?.6:.45),0,5);
+  if(height!=null&&period!=null&&height/Math.max(period,1)>.18)quality-=4;
+  if(wind!=null&&wind>20)quality-=5;
+  if(style==="サイズ重視"&&height!=null&&height>=1.1)quality+=2;
+  quality=clamp(quality,0,25);
+  const tide=7.5;
+  const total=Math.round(clamp(wave+windScore+swellScore+quality+tide,0,100));
+  const status=total>=85?"◎ 行く":total>=70?"○ 良好":total>=50?"△ 条件次第":"× 寝る";
+  const parts=[["波高",wave,25],["風",windScore,20],["うねり方向",swellScore,15],["波質推定",quality,25],["潮位（暫定）",tide,15]];
+  return{total,status,verdict:verdictText(total,level),height,period,wd,wind,winddir,parts};
+}
+function findIndex(times,target){
+  if(!Array.isArray(times))return 0;
+  let i=times.indexOf(target);if(i<0)i=times.findIndex(t=>t>=target);return i<0?0:i;
+}
+function getJSON(url){
+  return new Promise((resolve,reject)=>{
+    let done=false;
+    const timer=setTimeout(()=>{
+      if(!done){done=true;reject(new Error("タイムアウト(8秒)"));}
+    },8000);
+    fetch(url,{cache:"no-store"}).then(r=>{
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.text();
+    }).then(txt=>{
+      if(!done){done=true;clearTimeout(timer);resolve(JSON.parse(txt));}
+    }).catch(err=>{
+      if(!done){done=true;clearTimeout(timer);reject(err);}
+    });
+  });
+}
+function selectHour(h){$("hour").value=String(h);load()}
+
+function setWindyOverlay(overlay){
+  const url=`https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=m%2Fs&zoom=8&overlay=${encodeURIComponent(overlay)}&product=ecmwf&level=surface&lat=32.900&lon=133.050&detailLat=33.023&detailLon=133.018&detail=true&pressure=true&message=true`;
+  $("windyFrame").src=url;
+  document.querySelectorAll(".layer-btn").forEach(b=>b.classList.toggle("active",b.dataset.overlay===overlay));
+  const label={waves:"波高表示",swell1:"うねり表示",wind:"風表示"}[overlay]||overlay;
+  $("mapStatus").textContent=label;
+}
+
+function normalizeMulti(data, idx){
+  if(Array.isArray(data)) return data[idx] || {};
+  return data || {};
+}
+
+async function load(){
+  $("status").textContent="Open-Meteoから取得中… (marine / forecast)";
+  $("cards").classList.add("loading");
+  const now=new Date(),dayOffset=Number($("day").value),wanted=new Date(now);
+  wanted.setDate(now.getDate()+dayOffset);
+  const date=wanted.toLocaleDateString("en-CA",{timeZone:"Asia/Tokyo"});
+  const hour=Number($("hour").value||7);
+
+  const lats=spots.map(s=>s.lat).join(",");
+  const lons=spots.map(s=>s.lon).join(",");
+  const marineUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lons}&hourly=wave_height,wave_direction,wave_period,swell_wave_direction,swell_wave_period&timezone=Asia%2FTokyo&forecast_days=4`;
+  const weatherUrl=`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=wind_speed_10m,wind_direction_10m&timezone=Asia%2FTokyo&forecast_days=4&wind_speed_unit=ms`;
+
+  const [mRes, wRes] = await Promise.allSettled([getJSON(marineUrl), getJSON(weatherUrl)]);
+  const mAll = mRes.status === "fulfilled" ? mRes.value : null;
+  const wAll = wRes.status === "fulfilled" ? wRes.value : null;
+  const diag = [
+    `marine:${mRes.status==="fulfilled"?"OK":(mRes.reason&&mRes.reason.message)||"ERR"}`,
+    `forecast:${wRes.status==="fulfilled"?"OK":(wRes.reason&&wRes.reason.message)||"ERR"}`,
+    `proto:${location.protocol}`
+  ].join(" / ");
+
+  if(!mAll && !wAll){
+    $("cards").innerHTML=`<div class="card">通信できませんでした（${diag}）。Safari/Chromeのタブで開き直しているか、通信・広告ブロッカーを確認してください。</div>`;
+    $("status").textContent=`診断：${diag}`;
+    $("cards").classList.remove("loading");
+    return;
+  }
+
+  const scored = spots.map((s, idx) => {
+    const m = normalizeMulti(mAll, idx);
+    const w = normalizeMulti(wAll, idx);
+    const pick=(obj,k,n)=>obj&&obj.hourly&&obj.hourly[k]?obj.hourly[k][n]??null:null;
+    const series=HOURS.map(h=>{
+      const t=`${date}T${String(h).padStart(2,"0")}:00`;
+      const i=findIndex(m&&m.hourly?m.hourly.time:null,t),j=findIndex(w&&w.hourly?w.hourly.time:null,t);
+      const res=scoreSpot(s,{
+        wave_height:pick(m,"wave_height",i),
+        wave_direction:pick(m,"swell_wave_direction",i)??pick(m,"wave_direction",i),
+        wave_period:pick(m,"swell_wave_period",i)??pick(m,"wave_period",i)
+      },{
+        wind_speed_10m:pick(w,"wind_speed_10m",j),
+        wind_direction_10m:pick(w,"wind_direction_10m",j)
+      });
+      return{hour:h,...res};
+    });
+    const current=series.find(x=>x.hour===hour)||series[0];
+    const bestTime=series.reduce((best,item)=>item.total>best.total?item:best,series[0]);
+    const maxWave=Math.max(.5,...series.map(item=>item.height??0));
+    return{s,result:current,series,bestTime,maxWave};
+  }).sort((a,b)=>b.result.total-a.result.total);
+
+  $("bestBanner").innerHTML=scored.map(x=>`<button class="best-chip" type="button" onclick="selectHour(${x.bestTime.hour})">${x.s.name} ベスト <b>${fmtHour(x.bestTime.hour)}</b>（${x.bestTime.total}点）</button>`).join("");
+
+  $("cards").innerHTML=scored.map((x,n)=>{
+    const r=x.result,b=x.bestTime;
+    const toneClass=r.total>=70?"":r.total>=50?"is-mid":"is-bad";
+    const tagClass=r.total>=70?"":r.total>=50?"mid":"bad";
+    const barsHtml=x.series.map(item=>{
+      const wh=item.height;
+      const hPct=wh==null?10:Math.max(12,Math.round((wh/x.maxWave)*100));
+      const isBest=item.hour===b.hour?"is-best":"";
+      const isActive=item.hour===hour?"active":"";
+      const showVal=(item.hour===hour||item.hour===b.hour)&&wh!=null?wh.toFixed(1):"";
+      return `<button class="bar-btn ${isBest} ${isActive}" type="button" title="${fmtHour(item.hour)}: ${wh==null?"—":wh.toFixed(2)+"m"} / ${item.total}点" onclick="selectHour(${item.hour})"><span class="bar-val">${showVal}</span><span class="bar-fill" style="height:${hPct}%"></span></button>`;
+    }).join("");
+    return `
+      <article class="card ${n===0?"best":""} ${toneClass}">
+        <div class="rankrow"><div class="rank">${n===0?"★ #1 BEST":`#${n+1} SPOT`}</div><div class="tag ${tagClass}">${r.status}</div></div>
+        <div class="scorebox">
+          <div class="scoreline"><div class="score-main"><div class="score">${r.total}</div><div class="outof">/ 100点</div></div><div class="spotname">${x.s.name}</div></div>
+          <div class="meter"><span style="width:${r.total}%"></span></div>
+          <div class="verdict">${r.verdict}</div>
+        </div>
+        <div class="timeline">
+          <div class="timeline-head">
+            <span class="timeline-title">時間別の波高 (m) <b>${r.height==null?"—":r.height.toFixed(1)+"m"}</b></span>
+            <button class="best-time-badge" type="button" onclick="selectHour(${b.hour})">BEST ${fmtHour(b.hour)} · ${b.total}点</button>
+          </div>
+          <div class="bars">${barsHtml}</div>
+          <div class="bar-labels"><span>5時</span><span>10時</span><span>15時</span><span>19時</span></div>
+        </div>
+        <div class="strip"><span>波 ${r.height==null?"—":r.height.toFixed(1)+"m ("+sizeLabel(r.height)+")"}</span><span>·</span><span>風 ${direction(r.winddir)} ${r.wind==null?"—":r.wind.toFixed(1)+"m/s"}</span></div>
+        <div class="metrics">
+          <div class="metric"><small>周期</small><b>${r.period==null?"—":r.period.toFixed(0)+" 秒"}</b></div>
+          <div class="metric"><small>うねり向</small><b>${direction(r.wd)}</b></div>
+        </div>
+        <details class="breakdown"><summary>スコア内訳を見る</summary><div class="rows">${r.parts.map(p=>`<div class="row"><span>${p[0]}</span><b>${p[1].toFixed(1)} /${p[2]}</b></div>`).join("")}</div></details>
+      </article>`;
+  }).join("");
+
+  $("status").textContent=`${date} ${fmtHour(hour)} の予報 ｜ 取得 ${new Date().toLocaleTimeString("ja-JP")} ｜ ${diag}`;
+  $("cards").classList.remove("loading");
+}
+
+function populateHours(){
+  const h=$("hour");h.innerHTML="";
+  HOURS.forEach(i=>{const o=document.createElement("option");o.value=i;o.textContent=fmtHour(i);if(i===7)o.selected=true;h.appendChild(o)});
+}
+function save(){["level","board","size","style"].forEach(id=>safeSet("surf_"+id,$(id).value));load()}
+
+let windyLoaded=false;
+$("mapPanel").addEventListener("toggle",()=>{
+  if($("mapPanel").open && !windyLoaded){
+    windyLoaded=true;
+    setWindyOverlay("waves");
+  }
+});
+document.querySelectorAll(".layer-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    windyLoaded=true;
+    setWindyOverlay(btn.dataset.overlay);
+  });
+});
+
+populateHours();
+["level","board","size","style"].forEach(id=>{const v=safeGet("surf_"+id);if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).addEventListener("change",save)});
+$("day").addEventListener("change",load);
+$("hour").addEventListener("change",load);
+$("refresh").addEventListener("click",load);
+load();
+setInterval(load,30*6
