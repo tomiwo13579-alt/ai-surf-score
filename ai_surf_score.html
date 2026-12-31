@@ -341,7 +341,7 @@ async function load(){
           <div class="metric"><small>周期</small><b>${r.period==null?"—":r.period.toFixed(0)+" 秒"}</b></div>
           <div class="metric"><small>うねり向</small><b>${direction(r.wd)}</b></div>
         </div>
-        <details class="breakdown"><summary>スコア内訳を見る</summary><div class="rows">${r.parts.map(p=>`<div class="row"><span>${p[0]}</span><b>${p[1].toFixed(1)} /${p[2]}</b></div>`).join("")}</div></details>
+        <details class="breakdown"><summary>スコア内訳を見る</summary><div class="rows">${r.parts.map(p=>`<div class="row"><span>${p[0]}</span><b>${p[1].toFixed(1)} / ${p[2]}</b></div>`).join("")}</div></details>
       </article>`;
   }).join("");
 
@@ -375,4 +375,7 @@ $("day").addEventListener("change",load);
 $("hour").addEventListener("change",load);
 $("refresh").addEventListener("click",load);
 load();
-setInterval(load,30*6
+setInterval(()=>{if(!document.hidden)load();},30*60*1000);
+</script>
+</body>
+</html>
