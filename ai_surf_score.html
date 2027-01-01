@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#071c28;--panel:#102d3b;--panel2:#15394a;--line:#285064;
-  --text:#edf7f7;--muted:#a8c0c8;--mint:#58e0ba;--gold:#f4c96b;--red:#ff7777;--wave:#4fc3f7
+  --text:#edf7f7;--muted:#a8c0c8;--mint:#58e0ba;--gold:#f4c96b;--red:#ff7777;--wave:#4fc3f7;--tide:#7dd3fc
 }
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(160deg,#0a2b3a,#061720 70%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -51,7 +51,7 @@ body{margin:0;background:linear-gradient(160deg,#0a2b3a,#061720 70%);color:var(-
 .card.is-bad .meter span{background:var(--red)}
 .verdict{margin-top:9px;font-size:12px;color:#d6eceb;line-height:1.45}
 
-.timeline{background:#0b222e;border:1px solid #1f4252;border-radius:12px;padding:10px 10px 8px;margin-bottom:12px}
+.timeline{background:#0b222e;border:1px solid #1f4252;border-radius:12px;padding:10px 10px 8px;margin-bottom:10px}
 .timeline-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .timeline-title{font-size:10px;color:var(--muted);letter-spacing:.03em}
 .timeline-title b{color:var(--wave);font-size:11px;margin-left:4px}
@@ -64,6 +64,18 @@ body{margin:0;background:linear-gradient(160deg,#0a2b3a,#061720 70%);color:var(-
 .bar-btn.is-best .bar-fill{background:linear-gradient(180deg,#58e0ba,#289d7e);box-shadow:0 0 0 1px #58e0ba88}
 .bar-btn.active .bar-fill{outline:2px solid #fff;outline-offset:1px}
 .bar-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:4px;padding:0 1px}
+
+.tide-box{background:#091e29;border:1px solid #1d4050;border-radius:12px;padding:9px 10px 8px;margin-bottom:12px}
+.tide-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.tide-title{font-size:10px;color:var(--muted);font-weight:700}
+.tide-title b{color:var(--tide);font-size:11px;margin-left:4px}
+.tide-extremes{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:10px;color:#cfe7f0}
+.tide-hi{color:#7ef2d0;font-weight:700}
+.tide-lo{color:#f4c96b;font-weight:700}
+.tide-svg-wrap{position:relative;width:100%;height:68px}
+.tide-svg{width:100%;height:100%;display:block;overflow:visible}
+.tide-hit-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr)}
+.tide-hit{appearance:none;border:0;background:transparent;padding:0;cursor:pointer}
 
 .strip{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:#c7dde2;padding:2px 2px 10px}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
@@ -109,7 +121,7 @@ section.panel{background:var(--panel);border:1px solid var(--line);border-radius
   </header>
   <div class="hero">
     <h1>まず点数でわかる、高知3スポット。</h1>
-    <p>スコア順に表示しています。時間別の波高グラフをタップすると、その時間帯のコンディションにすぐ切り替わります。</p>
+    <p>スコア順に表示しています。波高バーや潮位グラフをタップすると、その時間帯のコンディションにすぐ切り替わります。</p>
   </div>
   <div class="toolbar">
     <select id="day">
@@ -151,7 +163,7 @@ section.panel{background:var(--panel);border:1px solid var(--line);border-radius
     </div>
     <p class="note">設定はこの端末のブラウザ内に保存され、スコア計算に反映されます。</p>
   </section>
-  <div class="disclaimer"><b>精度について：</b>波高・周期・波向・風は気象モデルの予報値です。波質は推定、潮位は暫定配点です。</div>
+  <div class="disclaimer"><b>精度について：</b>波高・周期・波向・風は気象モデルの予報値です。潮位は Open-Meteo の海面水位（MSL基準）を元に満潮・干潮を推定しており、沿岸の天文潮位（DL基準）と差が出ることがあります。</div>
   <div class="foot">データ：Open-Meteo Marine API / Weather Forecast API、広域マップ：Windy.com</div>
 </div>
 
@@ -173,6 +185,7 @@ const spots=[
 const HOURS=Array.from({length:15},(_,k)=>k+5);
 const $=id=>document.getElementById(id);
 const fmtHour=h=>`${String(h).padStart(2,"0")}:00`;
+const fmtTide=v=>v==null?"—":`${v>=0?"+":""}${v.toFixed(2)}m`;
 const direction=d=>d==null?"—":["北","北東","東","南東","南","南西","西","北西"][Math.round(d/45)%8];
 const angle=(a,b)=>Math.abs(((a-b+540)%360)-180);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -254,6 +267,98 @@ function normalizeMulti(data, idx){
   return data || {};
 }
 
+function extractTideExtremes(dayPoints){
+  const valid=dayPoints.filter(p=>p.tide!=null);
+  if(valid.length<3)return{highs:[],lows:[]};
+  const highs=[],lows=[];
+  for(let k=1;k<valid.length-1;k++){
+    const prev=valid[k-1].tide,curr=valid[k].tide,next=valid[k+1].tide;
+    if(curr>=prev&&curr>=next&&(curr>prev||curr>next))highs.push(valid[k]);
+    if(curr<=prev&&curr<=next&&(curr<prev||curr<next))lows.push(valid[k]);
+  }
+  if(!highs.length){
+    highs.push(valid.reduce((a,b)=>b.tide>a.tide?b:a,valid[0]));
+  }
+  if(!lows.length){
+    lows.push(valid.reduce((a,b)=>b.tide<a.tide?b:a,valid[0]));
+  }
+  return{highs:highs.slice(0,2),lows:lows.slice(0,2)};
+}
+
+function renderTideChartHtml(series, dayTidePoints, activeHour){
+  const vals=series.map(d=>d.tide).filter(v=>v!=null);
+  const extremes=extractTideExtremes(dayTidePoints);
+  const extText=[
+    ...extremes.highs.map(p=>`<span class="tide-hi">▲満 ${String(p.hour).padStart(2,"0")}:00(${fmtTide(p.tide)})</span>`),
+    ...extremes.lows.map(p=>`<span class="tide-lo">▼干 ${String(p.hour).padStart(2,"0")}:00(${fmtTide(p.tide)})</span>`)
+  ].join("");
+
+  if(!vals.length){
+    return `
+      <div class="tide-box">
+        <div class="tide-head"><span class="tide-title">潮位推移 (MSL) <b>—</b></span><div class="tide-extremes">潮位データなし</div></div>
+      </div>`;
+  }
+
+  const allVals=[...vals,...extremes.highs.map(p=>p.tide),...extremes.lows.map(p=>p.tide)];
+  const minV=Math.min(...allVals)-0.08;
+  const maxV=Math.max(...allVals)+0.08;
+  const span=Math.max(0.2,maxV-minV);
+  const W=300,H=64,padX=6,padY=10;
+  const xAt=idx=>padX+(idx/Math.max(1,series.length-1))*(W-padX*2);
+  const yAt=v=>H-padY-((v-minV)/span)*(H-padY*2);
+
+  const pts=series.map((d,idx)=>{
+    const v=d.tide==null?minV:d.tide;
+    return `${xAt(idx).toFixed(1)},${yAt(v).toFixed(1)}`;
+  });
+  const linePath=`M ${pts.join(" L ")}`;
+  const areaPath=`${linePath} L ${xAt(series.length-1).toFixed(1)},${H} L ${xAt(0).toFixed(1)},${H} Z`;
+
+  const activeIdx=Math.max(0,series.findIndex(d=>d.hour===activeHour));
+  const activePt=series[activeIdx];
+  const ax=xAt(activeIdx).toFixed(1);
+  const ay=yAt(activePt.tide==null?minV:activePt.tide).toFixed(1);
+
+  const markers=series.map((d,idx)=>{
+    if(d.tide==null)return"";
+    const isHigh=extremes.highs.some(h=>h.hour===d.hour);
+    const isLow=extremes.lows.some(l=>l.hour===d.hour);
+    if(!isHigh&&!isLow)return"";
+    const cx=xAt(idx).toFixed(1),cy=yAt(d.tide).toFixed(1);
+    const color=isHigh?"#7ef2d0":"#f4c96b";
+    const label=isHigh?"満":"干";
+    return `<circle cx="${cx}" cy="${cy}" r="3.2" fill="${color}" stroke="#071c28" stroke-width="1.2"/><text x="${cx}" y="${Math.max(8,Number(cy)-6).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${color}">${label}${d.hour}h</text>`;
+  }).join("");
+
+  const hits=series.map(d=>`<button class="tide-hit" type="button" title="${fmtHour(d.hour)} 潮位 ${fmtTide(d.tide)}" onclick="selectHour(${d.hour})"></button>`).join("");
+
+  return `
+    <div class="tide-box">
+      <div class="tide-head">
+        <span class="tide-title">潮位推移 (MSL) <b>${fmtTide(activePt.tide)}</b></span>
+        <div class="tide-extremes">${extText}</div>
+      </div>
+      <div class="tide-svg-wrap">
+        <svg class="tide-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="潮位グラフ">
+          <defs>
+            <linearGradient id="tideGrad-${activeHour}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.38"/>
+              <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <line x1="${ax}" y1="0" x2="${ax}" y2="${H}" stroke="#ffffff55" stroke-dasharray="2 2" stroke-width="1"/>
+          <path d="${areaPath}" fill="url(#tideGrad-${activeHour})"/>
+          <path d="${linePath}" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          ${markers}
+          <circle cx="${ax}" cy="${ay}" r="4" fill="#fff" stroke="#0284c7" stroke-width="1.5"/>
+        </svg>
+        <div class="tide-hit-grid">${hits}</div>
+      </div>
+      <div class="bar-labels"><span>5時</span><span>10時</span><span>15時</span><span>19時</span></div>
+    </div>`;
+}
+
 async function load(){
   $("status").textContent="Open-Meteoから取得中… (marine / forecast)";
   $("cards").classList.add("loading");
@@ -264,7 +369,7 @@ async function load(){
 
   const lats=spots.map(s=>s.lat).join(",");
   const lons=spots.map(s=>s.lon).join(",");
-  const marineUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lons}&hourly=wave_height,wave_direction,wave_period,swell_wave_direction,swell_wave_period&timezone=Asia%2FTokyo&forecast_days=4`;
+  const marineUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lons}&hourly=wave_height,wave_direction,wave_period,swell_wave_direction,swell_wave_period,sea_level_height_msl&timezone=Asia%2FTokyo&forecast_days=4`;
   const weatherUrl=`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=wind_speed_10m,wind_direction_10m&timezone=Asia%2FTokyo&forecast_days=4&wind_speed_unit=ms`;
 
   const [mRes, wRes] = await Promise.allSettled([getJSON(marineUrl), getJSON(weatherUrl)]);
@@ -287,9 +392,17 @@ async function load(){
     const m = normalizeMulti(mAll, idx);
     const w = normalizeMulti(wAll, idx);
     const pick=(obj,k,n)=>obj&&obj.hourly&&obj.hourly[k]?obj.hourly[k][n]??null:null;
+
+    const dayTidePoints=Array.from({length:24},(_,h)=>{
+      const t=`${date}T${String(h).padStart(2,"0")}:00`;
+      const i=findIndex(m&&m.hourly?m.hourly.time:null,t);
+      return{hour:h,tide:pick(m,"sea_level_height_msl",i)};
+    });
+
     const series=HOURS.map(h=>{
       const t=`${date}T${String(h).padStart(2,"0")}:00`;
       const i=findIndex(m&&m.hourly?m.hourly.time:null,t),j=findIndex(w&&w.hourly?w.hourly.time:null,t);
+      const tideVal=pick(m,"sea_level_height_msl",i);
       const res=scoreSpot(s,{
         wave_height:pick(m,"wave_height",i),
         wave_direction:pick(m,"swell_wave_direction",i)??pick(m,"wave_direction",i),
@@ -298,12 +411,12 @@ async function load(){
         wind_speed_10m:pick(w,"wind_speed_10m",j),
         wind_direction_10m:pick(w,"wind_direction_10m",j)
       });
-      return{hour:h,...res};
+      return{hour:h,tide:tideVal,...res};
     });
     const current=series.find(x=>x.hour===hour)||series[0];
     const bestTime=series.reduce((best,item)=>item.total>best.total?item:best,series[0]);
     const maxWave=Math.max(.5,...series.map(item=>item.height??0));
-    return{s,result:current,series,bestTime,maxWave};
+    return{s,result:current,series,dayTidePoints,bestTime,maxWave};
   }).sort((a,b)=>b.result.total-a.result.total);
 
   $("bestBanner").innerHTML=scored.map(x=>`<button class="best-chip" type="button" onclick="selectHour(${x.bestTime.hour})">${x.s.name} ベスト <b>${fmtHour(x.bestTime.hour)}</b>（${x.bestTime.total}点）</button>`).join("");
@@ -320,6 +433,7 @@ async function load(){
       const showVal=(item.hour===hour||item.hour===b.hour)&&wh!=null?wh.toFixed(1):"";
       return `<button class="bar-btn ${isBest} ${isActive}" type="button" title="${fmtHour(item.hour)}: ${wh==null?"—":wh.toFixed(2)+"m"} / ${item.total}点" onclick="selectHour(${item.hour})"><span class="bar-val">${showVal}</span><span class="bar-fill" style="height:${hPct}%"></span></button>`;
     }).join("");
+    const tideHtml=renderTideChartHtml(x.series,x.dayTidePoints,hour);
     return `
       <article class="card ${n===0?"best":""} ${toneClass}">
         <div class="rankrow"><div class="rank">${n===0?"★ #1 BEST":`#${n+1} SPOT`}</div><div class="tag ${tagClass}">${r.status}</div></div>
@@ -336,6 +450,7 @@ async function load(){
           <div class="bars">${barsHtml}</div>
           <div class="bar-labels"><span>5時</span><span>10時</span><span>15時</span><span>19時</span></div>
         </div>
+        ${tideHtml}
         <div class="strip"><span>波 ${r.height==null?"—":r.height.toFixed(1)+"m ("+sizeLabel(r.height)+")"}</span><span>·</span><span>風 ${direction(r.winddir)} ${r.wind==null?"—":r.wind.toFixed(1)+"m/s"}</span></div>
         <div class="metrics">
           <div class="metric"><small>周期</small><b>${r.period==null?"—":r.period.toFixed(0)+" 秒"}</b></div>
